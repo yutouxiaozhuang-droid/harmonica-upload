@@ -1,0 +1,17 @@
+# WorkBuddy 内部数据 / 应用标记（非项目代码）
+.workbuddy/
+.*.genie
+*.genie
+
+# 本机运行时生成的敏感数据：访问码 + 你的曲目/记录，绝不提交
+harmonica-scores/config.json
+harmonica-scores/data.json
+*.tmp
+
+# 系统 / 编辑器杂项
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+node_modules/
+npm-debug.log*

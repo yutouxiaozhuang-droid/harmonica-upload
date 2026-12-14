@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口琴训练库 · C 调半音阶口琴</title>
+<style>
+  :root {
+    --bg:#FAF8F5; --surface:#FFFFFF; --surface-2:#F3EFE9; --border:#E4DED4;
+    --text:#2C2A26; --muted:#777169; --accent:#B45309; --accent-soft:#FDF3E7;
+    --blow:#185FA5; --blow-bg:#E6F1FB; --draw:#854F0B; --draw-bg:#FAEEDA;
+    --slide:#A32D2D; --ok:#0F6E56; --ok-bg:#E1F5EE; --radius:12px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; font-size:15px; line-height:1.6; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 22px; }
+  header { background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+  .head-inner { display:flex; align-items:center; justify-content:space-between; padding:14px 22px; max-width:1120px; margin:0 auto; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:11px; }
+  .brand-mark { width:38px; height:38px; border-radius:9px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:600; }
+  .brand h1 { font-size:17px; font-weight:600; margin:0; }
+  .brand p { font-size:12px; color:var(--muted); margin:0; }
+  .nav { display:flex; gap:6px; flex-wrap:wrap; }
+  .nav button { padding:7px 15px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); font-size:13px; cursor:pointer; font-family:inherit; }
+  .nav button:hover { background:var(--surface-2); }
+  .nav button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { padding:28px 0 60px; }
+  .hero h2 { font-size:25px; font-weight:600; margin:0 0 6px; letter-spacing:-.4px; }
+  .hero p { color:var(--muted); margin:0; font-size:14px; }
+  .searchbar { display:flex; gap:10px; margin:20px 0 14px; flex-wrap:wrap; }
+  .search-input { flex:1; min-width:240px; padding:12px 16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:15px; font-family:inherit; color:var(--text); }
+  .search-input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { padding:8px 14px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--muted); font-size:13px; cursor:pointer; font-family:inherit; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+  .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .divider { width:1px; height:20px; background:var(--border); margin:0 4px; }
+  .count { font-size:13px; color:var(--muted); margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; display:flex; flex-direction:column; transition:border-color .15s,transform .15s; }
+  .card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .card h3 { font-size:17px; font-weight:600; margin:0 0 2px; }
+  .card .alias { font-size:12px; color:var(--muted); }
+  .badge { font-size:11px; padding:3px 9px; border-radius:12px; white-space:nowrap; background:var(--surface-2); color:var(--muted); }
+  .badge.beginner{background:#E1F5EE;color:#0F6E56;} .badge.basic{background:#E6F1FB;color:#185FA5;} .badge.medium{background:#FAEEDA;color:#854F0B;}
+  .card .preview { margin-top:12px; font-family:ui-monospace,Consolas,monospace; font-size:12px; color:var(--muted); background:var(--surface-2); padding:8px 10px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .meta { margin-top:12px; font-size:12px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; }
+  .card .card-foot { margin-top:auto; padding-top:14px; display:flex; gap:8px; }
+  .card .card-foot button { flex:1; }
+  .stars { color:#BA7517; letter-spacing:1px; font-size:13px; }
+  .empty { text-align:center; padding:60px 20px; color:var(--muted); border:1px dashed var(--border); border-radius:var(--radius); background:var(--surface); }
+  .empty h3 { font-size:17px; color:var(--text); margin:0 0 8px; }
+  .btn { padding:9px 16px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); cursor:pointer; font-size:13px; font-family:inherit; }
+  .btn:hover { background:var(--surface-2); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:#9A4708; }
+  .btn.sm { padding:6px 12px; font-size:12px; }
+
+  .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(30,25,20,.45); z-index:50; align-items:flex-start; justify-content:center; padding:30px 16px; overflow-y:auto; }
+  .modal-backdrop.open { display:flex; }
+  .modal { background:var(--surface); border-radius:16px; width:100%; max-width:940px; padding:28px; position:relative; }
+  .modal-close { position:absolute; top:18px; right:18px; width:32px; height:32px; border:1px solid var(--border); border-radius:8px; background:var(--surface); cursor:pointer; font-size:18px; color:var(--muted); line-height:1; }
+  .modal h2 { font-size:24px; font-weight:600; margin:0 0 4px; }
+  .modal .subtitle { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .modal .desc { font-size:14px; color:var(--muted); margin:0 0 20px; }
+  .info-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+  .info-pill { font-size:12px; padding:5px 11px; background:var(--surface-2); border-radius:6px; color:var(--muted); }
+  .view-switch { display:flex; gap:8px; margin-bottom:14px; }
+  .vbtn { padding:7px 14px; border:1px solid var(--border); border-radius:8px; background:var(--surface); cursor:pointer; font-size:13px; font-family:inherit; color:var(--muted); }
+  .vbtn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .tab-sheet { background:var(--surface-2); border-radius:10px; padding:18px; font-family:ui-monospace,Consolas,monospace; line-height:2.2; font-size:16px; word-break:break-word; }
+  .tab-sheet .b{color:var(--blow);font-weight:600;} .tab-sheet .d{color:var(--draw);font-weight:600;} .tab-sheet .s{color:var(--slide);font-weight:600;border-bottom:2px solid var(--slide);}
+  .tab-legend { font-size:12px; color:var(--muted); margin-top:12px; font-family:inherit; line-height:1.8; }
+  .table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; }
+  table.notes { border-collapse:collapse; width:100%; font-size:13px; min-width:760px; }
+  table.notes th,table.notes td { border:1px solid var(--border); padding:8px 5px; text-align:center; min-width:46px; }
+  table.notes th { background:var(--surface-2); font-weight:600; color:var(--muted); text-align:left; padding-left:12px; white-space:nowrap; }
+  table.notes td.b{background:var(--blow-bg);color:var(--blow);font-weight:600;} table.notes td.d{background:var(--draw-bg);color:var(--draw);font-weight:600;} table.notes td.s{color:var(--slide);font-weight:600;} table.notes td.dim{color:var(--muted);}
+  .phrase-label { font-size:13px; font-weight:600; color:var(--accent); margin:18px 0 8px; }
+  .actions { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
+  .panel h3 { margin:0 0 6px; font-size:18px; font-weight:600; }
+  .panel > p { color:var(--muted); font-size:13px; margin:0 0 20px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field input,.field textarea,.field select { width:100%; padding:10px 13px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:14px; color:var(--text); background:var(--surface); }
+  .field textarea { font-family:ui-monospace,Consolas,monospace; min-height:110px; resize:vertical; }
+  .field input:focus,.field textarea:focus,.field select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .hint { font-size:12px; color:var(--muted); margin-top:5px; }
+  .field-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; }
+  .saved-item { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; gap:12px; flex-wrap:wrap; }
+  .saved-item span { font-size:14px; }
+  .del { background:transparent; border:none; color:var(--slide); cursor:pointer; font-size:12px; font-family:inherit; }
+
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:26px; }
+  .stat-card { background:var(--surface-2); border-radius:10px; padding:18px; }
+  .stat-card .label { font-size:13px; color:var(--muted); }
+  .stat-card .num { font-size:28px; font-weight:600; margin-top:4px; }
+
+  .train-overlay { display:none; position:fixed; inset:0; background:var(--bg); z-index:100; overflow-y:auto; }
+  .train-overlay.open { display:block; }
+  .train-head { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 22px; position:sticky; top:0; z-index:5; }
+  .train-head-inner { max-width:900px; margin:0 auto; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .train-head h2 { font-size:17px; font-weight:600; margin:0; }
+  .train-head .sub { font-size:12px; color:var(--muted); }
+  .train-body { max-width:900px; margin:0 auto; padding:26px 22px 60px; }
+  .note-stage { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:40px 24px; text-align:center; margin-bottom:20px; }
+  .note-stage .label { font-size:13px; color:var(--muted); }
+  .big-note { font-size:96px; font-weight:600; line-height:1.1; margin:10px 0; font-family:ui-monospace,Consolas,monospace; transition:transform .12s; }
+  .big-note.b{color:var(--blow);} .big-note.d{color:var(--draw);} .big-note.s{color:var(--slide);}
+  .big-note.pulse { transform:scale(1.08); }
+  .note-hints { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .hint-pill { font-size:13px; padding:6px 14px; background:var(--surface-2); border-radius:8px; color:var(--muted); }
+  .hint-pill b { color:var(--text); font-weight:600; }
+  .mic-result { margin-top:18px; font-size:14px; min-height:24px; }
+  .mic-result.ok { color:var(--ok); font-weight:600; } .mic-result.no { color:var(--slide); }
+  .seq-bar { display:flex; gap:6px; overflow-x:auto; padding:10px 0 16px; margin-bottom:8px; }
+  .seq-note { flex:0 0 auto; min-width:42px; padding:8px 6px; border:1px solid var(--border); border-radius:8px; background:var(--surface); text-align:center; font-family:ui-monospace,Consolas,monospace; font-size:15px; color:var(--muted); cursor:pointer; }
+  .seq-note.b{color:var(--blow);} .seq-note.d{color:var(--draw);} .seq-note.s{color:var(--slide);border-bottom-width:3px;}
+  .seq-note.done { opacity:.4; }
+  .seq-note.cur { background:var(--accent); color:#fff; border-color:var(--accent); opacity:1; transform:scale(1.12); }
+  .progress-track { height:8px; background:var(--surface-2); border-radius:5px; overflow:hidden; margin-bottom:20px; }
+  .progress-fill { height:100%; background:var(--accent); width:0; transition:width .2s; }
+  .train-controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center; margin-bottom:18px; }
+  .train-controls .btn { min-width:92px; }
+  .btn.big { padding:13px 26px; font-size:15px; }
+  .train-opts { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .train-opts .grp { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .train-opts select { padding:6px 10px; border:1px solid var(--border); border-radius:7px; font-family:inherit; font-size:13px; background:var(--surface); color:var(--text); }
+  .switch { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .switch input { accent-color:var(--accent); }
+  .phrase-picker { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; align-items:center; }
+  .phrase-picker .chip { font-size:12px; padding:6px 12px; }
+  .done-banner { background:var(--ok-bg); color:var(--ok); border-radius:12px; padding:18px; text-align:center; font-weight:600; margin-top:14px; }
+  .kbd-tip { font-size:12px; color:var(--muted); text-align:center; margin-top:14px; }
+
+  footer { border-top:1px solid var(--border); padding:22px; text-align:center; color:var(--muted); font-size:12px; background:var(--surface); }
+  @media print {
+    header,.nav,.actions,.btn,.searchbar,.filters,.count,.hero,.train-overlay,footer,.card-foot { display:none !important; }
+    .modal-backdrop { display:block !important; position:static; background:none; padding:0; }
+    .modal { max-width:none; padding:0; } .tab-sheet { background:#fff; }
+    table.notes { font-size:11px; } @page { size:A4 landscape; margin:12mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="brand-mark">琴</div>
+      <div><h1>口琴训练库</h1><p>C 调 12 孔半音阶 · 单数吹 / 双数吸</p></div>
+    </div>
+    <div class="nav">
+      <button class="active" id="navLibrary" onclick="switchMain('library')">曲谱库</button>
+      <button id="navMine" onclick="switchMain('mine')">我的曲谱</button>
+      <button id="navStats" onclick="switchMain('stats')">练习记录</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="viewLibrary">
+    <div class="hero">
+      <h2>选一首曲子，开始训练</h2>
+      <p>内置公版曲目打底，你也可以添加自己的曲谱。点「开始训练」进入跟吹 / 提词器练习。</p>
+    </div>
+    <div class="searchbar">
+      <input class="search-input" id="searchInput" type="text" placeholder="搜索曲名，例如：小星星、欢乐颂、生日快乐…" oninput="renderLibrary()">
+      <div class="filters" id="difficultyFilters"></div>
+      <div class="divider"></div>
+      <div class="filters" id="categoryFilters"></div>
+    </div>
+    <div class="count" id="resultCount"></div>
+    <div class="grid" id="scoreGrid"></div>
+  </section>
+
+  <section id="viewMine" style="display:none">
+    <div class="hero" style="margin-bottom:20px"><h2>我的曲谱</h2><p>添加、编辑你的曲谱，或把内置曲目复制一份来练习。数据保存在本机浏览器。</p></div>
+    <div class="panel" style="margin-bottom:22px">
+      <h3 id="formTitle">添加曲谱</h3>
+      <p>用音名序列描述旋律，系统自动生成吹吸号。用「|」划分乐句。音域 C4–C7，半音用 #（如 D#5）。</p>
+      <div class="field-row">
+        <div class="field"><label>曲名</label><input id="fTitle" placeholder="例如：我的练习曲"></div>
+        <div class="field"><label>英文名 / 别名</label><input id="fAlias" placeholder="可选"></div>
+        <div class="field"><label>难度</label><select id="fDiff"><option>入门</option><option>初级</option><option>中级</option></select></div>
+        <div class="field"><label>分类</label><select id="fCat"><option>儿歌</option><option>古典</option><option>节日</option><option>民谣</option><option>自制</option></select></div>
+      </div>
+      <div class="field">
+        <label>旋律音名（用空格分隔音符，「|」划分乐句，「/」后跟拍数，可省略）</label>
+        <textarea id="fNotes" placeholder="C4 C4 G4 G4 A4 A4 G4/2 | F4 F4 E4 E4 D4 D4 C4/2"></textarea>
+        <div class="hint">示例：C4 C4 G4 G4 A4 A4 G4/2 | F4 F4 E4 E4 D4 D4 C4/2　——「/2」表示该音吹 2 拍，不写默认 1 拍。</div>
+      </div>
+      <div class="actions" style="margin-top:0">
+        <button class="btn primary" onclick="submitForm()">保存曲谱</button>
+        <button class="btn" onclick="resetForm()">清空 / 取消编辑</button>
+        <button class="btn" onclick="fillDemo()">填入示例</button>
+      </div>
+    </div>
+    <div id="myList"></div>
+  </section>
+
+  <section id="viewStats" style="display:none">
+    <div class="hero" style="margin-bottom:20px"><h2>练习记录</h2><p>记录每首曲子的练习次数、最近练习时间与掌握程度。</p></div>
+    <div class="stat-grid" id="statGrid"></div>
+    <div id="progressList"></div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div class="train-overlay" id="trainOverlay">
+  <div class="train-head">
+    <div class="train-head-inner">
+      <button class="btn sm" onclick="exitTraining()">← 返回曲库</button>
+      <div><h2 id="trainTitle">训练</h2><div class="sub" id="trainSub"></div></div>
+    </div>
+  </div>
+  <div class="train-body">
+    <div class="phrase-picker" id="phrasePicker"></div>
+    <div class="note-stage">
+      <div class="label">当前音符 · <span id="trainModeLabel">跟吹闯关</span></div>
+      <div class="big-note" id="bigNote">1</div>
+      <div class="note-hints" id="noteHints"></div>
+      <div class="mic-result" id="micResult"></div>
+    </div>
+    <div class="seq-bar" id="seqBar"></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="train-controls">
+      <button class="btn" onclick="trainPrev()">← 上一个</button>
+      <button class="btn primary big" id="trainMainBtn" onclick="trainHit()">吹对了 ✓</button>
+      <button class="btn" onclick="trainReplay()">重吹 ↺</button>
+      <button class="btn" id="autoBtn" onclick="toggleAuto()">▶ 自动播放</button>
+    </div>
+    <div class="train-opts">
+      <div class="grp">速度 <select id="speedSel" onchange="updateSpeed()"><option value="0.7">慢</option><option value="1" selected>中</option><option value="1.4">快</option><option value="1.8">很快</option></select></div>
+      <div class="grp">提示 <label class="switch"><input type="checkbox" id="hintChk" checked onchange="renderTrain()">显示音名/孔位</label></div>
+      <div class="grp">模式 <label class="switch"><input type="checkbox" id="loopChk" onchange="renderTrain()">乐句循环</label></div>
+      <div class="grp">辅助 <label class="switch"><input type="checkbox" id="micChk" onchange="toggleMic()">麦克风测音</label></div>
+    </div>
+    <div class="kbd-tip">快捷键：空格 = 吹对了 / 下一音　← → = 上/下一音　Esc = 退出训练</div>
+    <div id="doneArea"></div>
+  </div>
+</div>
+
+<footer>
+  曲谱均为公版、传统曲目或用户自行添加，仅供个人学习。音位以标准 12 孔 C 调 Solo 调式为准，少数品牌高音区可能有差异。数据仅保存在本机浏览器。
+</footer>
+
+<script>
+const POSITION_MAP = {
+  'C4':{h:1,b:'吹',s:false},'C#4':{h:1,b:'吹',s:true},'D4':{h:1,b:'吸',s:false},'D#4':{h:1,b:'吸',s:true},
+  'E4':{h:2,b:'吹',s:false},'F4':{h:2,b:'吸',s:false},'F#4':{h:2,b:'吸',s:true},
+  'G4':{h:3,b:'吹',s:false},'G#4':{h:3,b:'吹',s:true},'A4':{h:3,b:'吸',s:false},'A#4':{h:3,b:'吸',s:true},
+  'B4':{h:4,b:'吸',s:false},'C5':{h:4,b:'吹',s:false},'C#5':{h:4,b:'吹',s:true},
+  'D5':{h:5,b:'吸',s:false},'D#5':{h:5,b:'吸',s:true},'E5':{h:6,b:'吹',s:false},
+  'F5':{h:6,b:'吸',s:false},'F#5':{h:6,b:'吸',s:true},'G5':{h:7,b:'吹',s:false},'G#5':{h:7,b:'吹',s:true},
+  'A5':{h:7,b:'吸',s:false},'A#5':{h:7,b:'吸',s:true},'B5':{h:8,b:'吸',s:false},'C6':{h:8,b:'吹',s:false},
+  'C#6':{h:8,b:'吹',s:true},'D6':{h:9,b:'吸',s:false},'D#6':{h:9,b:'吸',s:true},'E6':{h:10,b:'吹',s:false},
+  'F6':{h:10,b:'吸',s:false},'F#6':{h:10,b:'吸',s:true},'G6':{h:11,b:'吹',s:false},'G#6':{h:11,b:'吹',s:true},
+  'A6':{h:11,b:'吸',s:false},'A#6':{h:11,b:'吸',s:true},'B6':{h:12,b:'吸',s:false},'C7':{h:12,b:'吹',s:false},
+  'C#7':{h:12,b:'吹',s:true}
+};
+
+const SCORES = [
+  {id:'twinkle',title:'小星星',alias:'Twinkle Twinkle Little Star',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'4/4',tempo:'♩ = 96',desc:'最经典的入门曲，只用到 1–3 孔的吹吸切换，适合熟悉音位。',phrases:[
+    {label:'第一乐句',notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]]},
+    {label:'第二乐句',notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]]},
+    {label:'第三乐句',notes:[['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2]]},
+    {label:'第四乐句',notes:[['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2]]},
+    {label:'第五乐句',notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]]},
+    {label:'第六乐句',notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]]}
+  ]},
+  {id:'tigers',title:'两只老虎',alias:'Frère Jacques',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'4/4',tempo:'♩ = 100',desc:'四孔循环的典型练习曲，吹吸交替规律，非常适合巩固指法记忆。',phrases:[
+    {label:'第一乐句',notes:[['C4',1],['D4',1],['E4',1],['C4',1],['C4',1],['D4',1],['E4',1],['C4',1]]},
+    {label:'第二乐句',notes:[['E4',1],['F4',1],['G4',2],['E4',1],['F4',1],['G4',2]]},
+    {label:'第三乐句',notes:[['G4',1],['A4',1],['G4',1],['F4',1],['E4',1],['C4',1],['G4',1],['A4',1],['G4',1],['F4',1],['E4',1],['C4',1]]},
+    {label:'第四乐句',notes:[['C4',1],['G4',1],['C4',2],['C4',1],['G4',1],['C4',2]]}
+  ]},
+  {id:'mary',title:'玛丽有只小羊羔',alias:'Mary Had a Little Lamb',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'4/4',tempo:'♩ = 92',desc:'旋律简单重复，重点练习 1、2 孔的吹吸转换与长音保持。',phrases:[
+    {label:'第一乐句',notes:[['E4',1],['D4',1],['C4',1],['D4',1],['E4',1],['E4',1],['E4',2]]},
+    {label:'第二乐句',notes:[['D4',1],['D4',1],['D4',2],['E4',1],['G4',1],['G4',2]]},
+    {label:'第三乐句',notes:[['E4',1],['D4',1],['C4',1],['D4',1],['E4',1],['E4',1],['E4',1],['E4',1]]},
+    {label:'第四乐句',notes:[['D4',1],['D4',1],['E4',1],['D4',1],['C4',2]]}
+  ]},
+  {id:'ode',title:'欢乐颂',alias:'Ode to Joy',difficulty:'初级',category:'古典',composer:'贝多芬',time:'4/4',tempo:'♩ = 112',desc:'贝多芬第九交响曲主题，音域集中在中音区，是半音阶口琴的经典练习曲。',phrases:[
+    {label:'主题 A',notes:[['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],['C4',1],['C4',1],['D4',1],['E4',1],['E4',1],['D4',1],['D4',2]]},
+    {label:'主题 B',notes:[['E4',1],['E4',1],['F4',1],['G4',1],['G4',1],['F4',1],['E4',1],['D4',1],['C4',1],['C4',1],['D4',1],['E4',1],['D4',1],['C4',1],['C4',2]]}
+  ]},
+  {id:'birthday',title:'生日快乐',alias:'Happy Birthday to You',difficulty:'入门',category:'节日',composer:'传统歌曲',time:'3/4',tempo:'♩ = 108',desc:'耳熟能详的生日歌，音域稍高（用到 5、6 孔），注意长音的气息稳定。',phrases:[
+    {label:'第一句',notes:[['G4',1],['G4',1],['A4',1],['G4',1],['C5',1],['B4',2]]},
+    {label:'第二句',notes:[['G4',1],['G4',1],['A4',1],['G4',1],['D5',1],['C5',2]]},
+    {label:'第三句',notes:[['G4',1],['G4',1],['G5',1],['E5',1],['C5',1],['B4',1],['A4',1]]},
+    {label:'第四句',notes:[['F5',1],['F5',1],['E5',1],['C5',1],['D5',1],['C5',2]]}
+  ]},
+  {id:'jingle',title:'铃儿响叮当',alias:'Jingle Bells',difficulty:'入门',category:'节日',composer:'传统歌曲',time:'4/4',tempo:'♩ = 132',desc:'节奏轻快的圣诞歌曲，副歌部分适合练习均匀吐音与断奏。',phrases:[
+    {label:'副歌 A',notes:[['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],['E4',1],['G4',1],['C4',1],['D4',1],['E4',4]]},
+    {label:'副歌 B',notes:[['F4',1],['F4',1],['F4',1],['F4',1],['F4',1],['E4',1],['E4',1],['E4',1],['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]]},
+    {label:'副歌 A2',notes:[['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],['E4',1],['G4',1],['C4',1],['D4',1],['E4',4]]},
+    {label:'副歌 B2',notes:[['F4',1],['F4',1],['F4',1],['F4',1],['F4',1],['E4',1],['E4',1],['E4',1],['G4',1],['G4',1],['F4',1],['D4',1],['C4',4]]}
+  ]},
+  {id:'radish',title:'拔萝卜',alias:'Pull the Radish',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'2/4',tempo:'♩ = 96',desc:'短小的中文儿歌，旋律围绕 1、2 孔展开，适合完全初学者。',phrases:[
+    {label:'第一乐句',notes:[['C4',1],['C4',1],['D4',1],['C4',1],['E4',1],['E4',1],['D4',2]]},
+    {label:'第二乐句',notes:[['C4',1],['C4',1],['D4',1],['C4',1],['D4',1],['E4',1],['C4',2]]}
+  ]},
+  {id:'painter',title:'粉刷匠',alias:'The Little Painter',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'2/4',tempo:'♩ = 108',desc:'轻快的波兰儿歌，音阶式上行下行，适合练习气息连贯。',phrases:[
+    {label:'第一乐句',notes:[['G4',1],['E4',1],['G4',1],['E4',1],['G4',1],['E4',1],['C4',2]]},
+    {label:'第二乐句',notes:[['D4',1],['F4',1],['E4',1],['D4',1],['G4',2]]},
+    {label:'第三乐句',notes:[['G4',1],['E4',1],['G4',1],['E4',1],['G4',1],['E4',1],['C4',2]]},
+    {label:'第四乐句',notes:[['D4',1],['F4',1],['E4',1],['D4',1],['C4',2]]}
+  ]},
+  {id:'bee',title:'小蜜蜂',alias:'Little Bee',difficulty:'入门',category:'儿歌',composer:'传统儿歌',time:'2/4',tempo:'♩ = 112',desc:'德国儿歌，旋律起伏规整，适合练习吹吸快速切换。',phrases:[
+    {label:'第一乐句',notes:[['G4',1],['E4',1],['E4',2],['F4',1],['D4',1],['D4',2]]},
+    {label:'第二乐句',notes:[['C4',1],['D4',1],['E4',1],['F4',1],['G4',1],['G4',1],['G4',2]]},
+    {label:'第三乐句',notes:[['G4',1],['E4',1],['E4',2],['F4',1],['D4',1],['D4',2]]},
+    {label:'第四乐句',notes:[['C4',1],['D4',1],['E4',1],['F4',1],['D4',1],['C4',1],['C4',2]]}
+  ]},
+  {id:'rowboat',title:'划船歌',alias:'Row Row Row Your Boat',difficulty:'初级',category:'儿歌',composer:'传统儿歌',time:'4/4',tempo:'♩ = 100',desc:'经典的轮唱歌曲，后半段音区上移，练习跨孔位移动。',phrases:[
+    {label:'第一段',notes:[['C4',1],['C4',1],['C4',1],['D4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',1],['D4',1],['E4',1],['D4',1],['E4',2]]},
+    {label:'第二段',notes:[['G4',1],['G4',1],['G4',1],['A4',1],['G4',1],['G4',1],['G4',1],['A4',1],['G4',1],['A4',1],['C5',1],['C5',1],['B4',2]]}
+  ]},
+  {id:'elise',title:'致爱丽丝',alias:'Für Elise',difficulty:'中级',category:'古典',composer:'贝多芬',time:'3/8',tempo:'♩ = 120',desc:'贝多芬经典小品开头，含 D#5 半音，需用到滑键，适合进阶练习。',phrases:[
+    {label:'开头主题',notes:[['E5',1],['D#5',1],['E5',1],['D#5',1],['E5',1],['B4',1],['D5',1],['C5',1],['A4',2]]}
+  ]}
+];
+
+const CUSTOM_KEY='harmonicaCustom', PROGRESS_KEY='harmonicaProgress', CODE_KEY='harmonicaAccessCode';
+const DIFFICULTIES=['入门','初级','中级'], CATEGORIES=['儿歌','古典','节日','民谣','自制'];
+let activeDiff='全部', activeCat='全部', editingId=null;
+
+function tabOf(note){
+  const p=POSITION_MAP[note]; if(!p) return '?';
+  const num=p.b==='吹' ? (p.h*2-1) : (p.h*2);
+  return num+(p.s?"'":'');
+}
+function jianpuOf(note){
+  const m=note.match(/^([A-G])(#?)(\d)$/); if(!m) return note;
+  const base={C:1,D:2,E:3,F:4,G:5,A:6,B:7}[m[1]];
+  let s=(m[2]?'#':'')+base; const oct=Number(m[3]);
+  if(oct===5)s+="'"; else if(oct===6)s+="''"; else if(oct===3)s=s.toLowerCase();
+  return s;
+}
+function diffClass(d){return d==='入门'?'beginner':d==='初级'?'basic':'medium';}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* ===== 数据层：优先用本机工控机后端，失败时降级为浏览器本地 ===== */
+const DB={custom:[],progress:{}};
+let CLOUD_OK=false;
+let ACCESS_CODE=localStorage.getItem(CODE_KEY)||'';
+function apiHeaders(){return {'Content-Type':'application/json','X-Access-Code':ACCESS_CODE};}
+async function apiGet(path){
+  const r=await fetch(path,{headers:apiHeaders()});
+  if(r.status===401)throw new Error('401');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+function setConn(ok,msg){
+  const el=document.getElementById('connStatus');if(!el)return;
+  el.textContent=ok?'● 已连接工控机 · 自动同步':('● 本地模式'+(msg?' · '+msg:''));
+  el.style.color=ok?'#1D9E75':'#888780';
+}
+function persist(){
+  if(!CLOUD_OK){
+    try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(DB.custom));localStorage.setItem(PROGRESS_KEY,JSON.stringify(DB.progress));}catch(e){}
+    return;
+  }
+  fetch('/api/data',{method:'POST',headers:apiHeaders(),body:JSON.stringify({custom:DB.custom,progress:DB.progress})})
+    .then(r=>{if(r.status===401){showAccessGate('访问码不正确，请重新输入');return;}if(!r.ok)throw new Error('HTTP '+r.status);setConn(true);})
+    .catch(e=>setConn(false,'保存失败'));
+}
+function loadCustom(){return DB.custom;}
+function saveCustom(a){DB.custom=a;persist();}
+function loadProgress(){return DB.progress;}
+function saveProgress(o){DB.progress=o;persist();}
+function getAllScores(){return [...SCORES,...DB.custom.map(s=>({...s,custom:true}))];}
+function findScore(id){return getAllScores().find(s=>s.id===id);}
+function showAccessGate(msg){
+  let gate=document.getElementById('accessGate');
+  if(!gate){
+    gate=document.createElement('div');gate.id='accessGate';
+    gate.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center';
+    gate.innerHTML='<div style="background:#fff;border-radius:12px;padding:28px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.2)"><h3 style="margin:0 0 8px;font-size:16px">请输入访问码</h3><p style="margin:0 0 16px;font-size:13px;color:#666">这是你的私人曲库，输入工控机启动时显示的访问码。</p><input id="gateCode" type="password" placeholder="访问码" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box"><div id="gateMsg" style="margin:10px 0;color:#A32D2D;font-size:12px"></div><button onclick="submitAccessCode()" style="width:100%;padding:10px;border:0;border-radius:8px;background:#185FA5;color:#fff;font-size:14px;cursor:pointer">进入</button></div>';
+    document.body.appendChild(gate);
+  }
+  document.getElementById('gateMsg').textContent=msg||'';
+  document.getElementById('gateCode').focus();
+}
+async function submitAccessCode(){
+  const code=document.getElementById('gateCode').value.trim();
+  if(!code){document.getElementById('gateMsg').textContent='请输入访问码';return;}
+  ACCESS_CODE=code;
+  try{
+    const d=await apiGet('/api/data');
+    localStorage.setItem(CODE_KEY,code);
+    DB.custom=d.custom||[];DB.progress=d.progress||{};
+    const gate=document.getElementById('accessGate');if(gate)gate.remove();
+    CLOUD_OK=true;setConn(true);
+    renderLibrary();renderMine();renderStats();
+  }catch(e){document.getElementById('gateMsg').textContent='访问码错误或连接失败，请重试';}
+}
+async function initApp(){
+  const bar=document.createElement('div');bar.id='connStatus';
+  bar.style.cssText='position:fixed;right:12px;bottom:12px;z-index:50;background:rgba(255,255,255,.94);padding:6px 10px;border-radius:20px;font-size:11px;border:1px solid rgba(0,0,0,.08)';
+  document.body.appendChild(bar);
+  initFilters();
+  let cloud=false;
+  try{
+    const r=await fetch('/api/ping');
+    if(r.ok){
+      const info=await r.json();
+      if(info.needCode&&!ACCESS_CODE){setConn(false,'等待访问码');showAccessGate();renderLibrary();renderMine();renderStats();return;}
+      const d=await apiGet('/api/data');
+      DB.custom=d.custom||[];DB.progress=d.progress||{};
+      CLOUD_OK=true;cloud=true;setConn(true);
+    }
+  }catch(e){}
+  if(!cloud){
+    try{DB.custom=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]');}catch(e){DB.custom=[];}
+    try{DB.progress=JSON.parse(localStorage.getItem(PROGRESS_KEY)||'{}');}catch(e){DB.progress={};}
+    setConn(false);
+  }
+  renderLibrary();renderMine();renderStats();
+}
+function noteMidi(note){
+  const m=note.match(/^([A-G])(#?)(\d)$/); if(!m) return null;
+  const b={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];
+  return (Number(m[3])+1)*12+b+(m[2]?1:0);
+}
+function midiNote(midi){
+  const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  return names[((midi%12)+12)%12]+(Math.floor(midi/12)-1);
+}
+function starStr(n){const s=Math.max(0,Math.min(5,Math.round(Number(n)/20)));return '★'.repeat(s)+'☆'.repeat(5-s);}
+
+function initFilters(){
+  document.getElementById('difficultyFilters').innerHTML=['全部',...DIFFICULTIES].map(d=>`<button class="chip ${d==='全部'?'active':''}" onclick="setDiff('${d}')">${d}</button>`).join('');
+  document.getElementById('categoryFilters').innerHTML=['全部',...CATEGORIES].map(c=>`<button class="chip ${c==='全部'?'active':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+}
+function setDiff(d){activeDiff=d;document.querySelectorAll('#difficultyFilters .chip').forEach(b=>b.classList.toggle('active',b.textContent===d));renderLibrary();}
+function setCat(c){activeCat=c;document.querySelectorAll('#categoryFilters .chip').forEach(b=>b.classList.toggle('active',b.textContent===c));renderLibrary();}
+function switchMain(v){
+  ['library','mine','stats'].forEach(x=>document.getElementById('view'+x[0].toUpperCase()+x.slice(1)).style.display=x===v?'block':'none');
+  ['Library','Mine','Stats'].forEach(x=>document.getElementById('nav'+x).classList.toggle('active',x[0].toLowerCase()+x.slice(1).toLowerCase()===v));
+  if(v==='mine')renderMine(); if(v==='stats')renderStats();
+}
+
+function renderLibrary(){
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  const prog=loadProgress();
+  const list=getAllScores().filter(s=>{
+    const mq=!q||s.title.toLowerCase().includes(q)||(s.alias||'').toLowerCase().includes(q)||(s.composer||'').includes(q);
+    const md=activeDiff==='全部'||s.difficulty===activeDiff;
+    const mc=activeCat==='全部'||s.category===activeCat;
+    return mq&&md&&mc;
+  });
+  document.getElementById('resultCount').textContent=`共 ${list.length} 首 · 点卡片看谱，点「训练」直接开始`;
+  const grid=document.getElementById('scoreGrid');
+  if(!list.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>没有找到匹配的曲谱</h3><p>换个关键词，或到「我的曲谱」添加一首。</p></div>';return;}
+  grid.innerHTML=list.map(s=>{
+    const notes=s.phrases.flatMap(p=>p.notes);
+    const preview=notes.slice(0,12).map(n=>tabOf(n[0])).join(' ');
+    const pg=prog[s.id];
+    const master=pg?pg.mastery:0;
+    return `<div class="card">
+      <div class="card-top"><div><h3>${escapeHtml(s.title)}</h3><div class="alias">${escapeHtml(s.alias||'')}</div></div><span class="badge ${diffClass(s.difficulty)}">${s.difficulty}</span></div>
+      <div class="preview">${preview}${notes.length>12?' …':''}</div>
+      <div class="meta"><span>${s.category}</span><span>${s.time}</span><span>${s.phrases.length} 乐句</span>${s.custom?'<span>自制</span>':''}</div>
+      <div class="meta"><span class="stars">${master?starStr(master):'未练习'}</span>${pg?`<span>练 ${pg.count} 次</span>`:''}</div>
+      <div class="card-foot">
+        <button class="btn primary sm" onclick="startTraining('${s.id}')">开始训练</button>
+        <button class="btn sm" onclick="openScore('${s.id}')">查看曲谱</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function tabSheetHtml(score){
+  return score.phrases.map(p=>{
+    const cells=p.notes.map(([note])=>{
+      const pos=POSITION_MAP[note]; if(!pos)return `<span>${escapeHtml(note)}</span>`;
+      const cls=pos.s?'s':(pos.b==='吹'?'b':'d');
+      return `<span class="${cls}">${tabOf(note)}</span>`;
+    }).join(' ');
+    return `<div style="margin-bottom:10px"><span style="font-size:12px;color:var(--muted);font-family:inherit">${escapeHtml(p.label)}</span><br>${cells}</div>`;
+  }).join('');
+}
+function noteTableHtml(score){
+  return score.phrases.map(p=>{
+    const rows=[
+      ['音名',p.notes.map(([n])=>n)],
+      ['简谱',p.notes.map(([n])=>jianpuOf(n))],
+      ['吹吸号',p.notes.map(([n])=>tabOf(n))],
+      ['孔位',p.notes.map(([n])=>POSITION_MAP[n]?POSITION_MAP[n].h:'-')],
+      ['吹吸',p.notes.map(([n])=>POSITION_MAP[n]?POSITION_MAP[n].b:'-')],
+      ['按键',p.notes.map(([n])=>POSITION_MAP[n]?(POSITION_MAP[n].s?'按':'-'):'-')],
+      ['拍数',p.notes.map(([,d])=>d)]
+    ];
+    return `<div class="phrase-label">${escapeHtml(p.label)}</div><div class="table-wrap"><table class="notes">
+      ${rows.map((r,i)=>`<tr><th>${r[0]}</th>${r[1].map((v,j)=>{let cls='';const pos=POSITION_MAP[p.notes[j][0]];if(i===2&&pos)cls=pos.s?'s':(pos.b==='吹'?'b':'d');if(i>=3)cls='dim';return `<td class="${cls}">${escapeHtml(v)}</td>`;}).join('')}</tr>`).join('')}
+    </table></div>`;
+  }).join('');
+}
+function openScore(id){
+  const s=findScore(id); if(!s)return;
+  document.getElementById('modalContent').innerHTML=`
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <h2>${escapeHtml(s.title)}</h2><div class="subtitle">${escapeHtml(s.alias||'')}</div>
+    <div class="info-row">
+      <span class="info-pill">难度：${s.difficulty}</span><span class="info-pill">分类：${s.category}</span>
+      <span class="info-pill">${s.time}</span><span class="info-pill">${s.tempo}</span><span class="info-pill">${s.composer||''}</span>
+    </div>
+    <p class="desc">${escapeHtml(s.desc||'')}</p>
+    <div class="view-switch">
+      <button class="vbtn active" id="vbtnTab" onclick="switchScoreView('${s.id}','tab')">吹吸号谱</button>
+      <button class="vbtn" id="vbtnTable" onclick="switchScoreView('${s.id}','table')">音名对照表</button>
+    </div>
+    <div id="scoreView"></div>
+    <div class="actions">
+      <button class="btn primary" onclick="closeModal();startTraining('${s.id}')">开始训练</button>
+      <button class="btn" onclick="copyTab('${s.id}')">复制吹吸号</button>
+      <button class="btn" onclick="window.print()">打印曲谱</button>
+      ${s.custom?`<button class="btn" onclick="closeModal();editScore('${s.id}')">编辑曲谱</button>`:''}
+    </div>
+  `;
+  document.getElementById('modalBackdrop').classList.add('open'); document.body.style.overflow='hidden';
+  switchScoreView(s.id,'tab');
+}
+function switchScoreView(id,mode){
+  const s=findScore(id), view=document.getElementById('scoreView');
+  if(mode==='tab'){
+    view.innerHTML=`<div class="tab-sheet">${tabSheetHtml(s)}</div><div class="tab-legend">
+      <b>单数(1、3、5…)=吹，双数(2、4、6…)=吸</b>；1/2=第1孔吹/吸，3/4=第2孔吹/吸……<br>
+      蓝色=吹、橙色=吸、<span style="color:var(--slide);border-bottom:2px solid var(--slide)">红色下划线</span>=按键升半音；「'」表示按下滑键，如 10' = 第5孔吸气并按键。
+    </div>`;
+    document.getElementById('vbtnTab').classList.add('active'); document.getElementById('vbtnTable').classList.remove('active');
+  }else{
+    view.innerHTML=noteTableHtml(s);
+    document.getElementById('vbtnTab').classList.remove('active'); document.getElementById('vbtnTable').classList.add('active');
+  }
+}
+function closeModal(){document.getElementById('modalBackdrop').classList.remove('open');document.body.style.overflow='';}
+function copyTab(id){
+  const s=findScore(id);
+  const text=s.phrases.map(p=>p.label+'\n'+p.notes.map(([n])=>tabOf(n)).join(' ')).join('\n\n');
+  const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');alert('吹吸号已复制到剪贴板');}catch(e){alert('复制失败，请手动选择');}
+  document.body.removeChild(ta);
+}
+
+function renderMine(){
+  const custom=loadCustom();
+  const el=document.getElementById('myList');
+  if(!custom.length){el.innerHTML='<div class="empty"><h3>还没有自己的曲谱</h3><p>在上方填写曲名和旋律，保存后即可出现在曲谱库并开始训练。</p></div>';return;}
+  el.innerHTML='<h3 style="font-size:16px;margin:0 0 12px">已保存 '+custom.length+' 首</h3>'+custom.map(s=>`
+    <div class="saved-item">
+      <span><b>${escapeHtml(s.title)}</b> <span style="color:var(--muted);font-size:12px">· ${s.phrases.reduce((a,p)=>a+p.notes.length,0)} 音符 · ${s.phrases.length} 乐句</span></span>
+      <span>
+        <button class="btn sm" onclick="startTraining('${s.id}')">训练</button>
+        <button class="btn sm" onclick="editScore('${s.id}')">编辑</button>
+        <button class="btn sm" onclick="duplicateScore('${s.id}')">复制</button>
+        <button class="del" onclick="deleteScore('${s.id}')">删除</button>
+      </span>
+    </div>`).join('');
+}
+function resetForm(){
+  editingId=null; document.getElementById('formTitle').textContent='添加曲谱';
+  ['fTitle','fAlias','fNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fDiff').value='入门'; document.getElementById('fCat').value='自制';
+}
+function fillDemo(){
+  document.getElementById('fTitle').value='练习曲示例';
+  document.getElementById('fAlias').value='Demo';
+  document.getElementById('fNotes').value='C4 C4 G4 G4 A4 A4 G4/2 | F4 F4 E4 E4 D4 D4 C4/2';
+}
+function parseNotes(raw){
+  return raw.split('|').map(seg=>{
+    const notes=seg.trim().split(/\s+/).filter(Boolean).map(tok=>{
+      const [note,beat]=tok.split('/'); return [note,beat?Number(beat):1];
+    }).filter(n=>POSITION_MAP[n[0]]);
+    return {label:'乐句',notes};
+  }).filter(p=>p.notes.length);
+}
+function submitForm(){
+  const title=document.getElementById('fTitle').value.trim();
+  const raw=document.getElementById('fNotes').value.trim();
+  if(!title){alert('请填写曲名');return;}
+  if(!raw){alert('请输入旋律');return;}
+  const phrases=parseNotes(raw);
+  if(!phrases.length){alert('没有识别到有效音符，请检查音名（C4–C7）');return;}
+  const data={
+    title, alias:document.getElementById('fAlias').value.trim(),
+    difficulty:document.getElementById('fDiff').value, category:document.getElementById('fCat').value,
+    composer:'', time:'—', tempo:'—', desc:'自制曲谱，可随时编辑。', phrases
+  };
+  let custom=loadCustom();
+  if(editingId){
+    const i=custom.findIndex(s=>s.id===editingId);
+    if(i>=0){custom[i]={...custom[i],...data};}
+  }else{
+    custom.push({id:'custom_'+Date.now(),...data,custom:true});
+  }
+  saveCustom(custom); resetForm(); renderMine(); renderLibrary();
+  alert(editingId?'曲谱已更新':'曲谱已保存到曲谱库'); editingId=null;
+}
+function editScore(id){
+  const s=findScore(id); if(!s)return;
+  switchMain('mine'); editingId=id;
+  document.getElementById('formTitle').textContent='编辑：'+s.title;
+  document.getElementById('fTitle').value=s.title;
+  document.getElementById('fAlias').value=s.alias||'';
+  document.getElementById('fDiff').value=s.difficulty;
+  document.getElementById('fCat').value=CATEGORIES.includes(s.category)?s.category:'自制';
+  document.getElementById('fNotes').value=s.phrases.map(p=>p.notes.map(([n,d])=>n+(d!==1?'/'+d:'')).join(' ')).join(' | ');
+  window.scrollTo(0,0);
+}
+function duplicateScore(id){
+  const s=findScore(id); if(!s)return;
+  const custom=loadCustom();
+  custom.push({...s,id:'custom_'+Date.now(),title:s.title+'（副本）',custom:true});
+  saveCustom(custom); renderMine(); renderLibrary(); alert('已复制一份');
+}
+function deleteScore(id){
+  if(!confirm('确定删除这首曲谱吗？'))return;
+  saveCustom(loadCustom().filter(s=>s.id!==id)); renderMine(); renderLibrary();
+  const prog=loadProgress(); delete prog[id]; saveProgress(prog);
+}
+
+function renderStats(){
+  const prog=loadProgress(), entries=Object.entries(prog);
+  const totals=entries.reduce((a,[,v])=>{a.count+=v.count;a.time+=(v.totalTime||0);return a;},{count:0,time:0});
+  const mastered=entries.filter(([,v])=>v.mastery>=80).length;
+  document.getElementById('statGrid').innerHTML=`
+    <div class="stat-card"><div class="label">练习曲目</div><div class="num">${entries.length}</div></div>
+    <div class="stat-card"><div class="label">累计练习</div><div class="num">${totals.count}</div></div>
+    <div class="stat-card"><div class="label">练熟曲目 (≥80%)</div><div class="num">${mastered}</div></div>
+    <div class="stat-card"><div class="label">累计吹奏音符</div><div class="num">${totals.time}</div></div>`;
+  const el=document.getElementById('progressList');
+  if(!entries.length){el.innerHTML='<div class="empty"><h3>还没有练习记录</h3><p>去曲谱库选一首开始训练吧。</p></div>';return;}
+  entries.sort((a,b)=>b[1].last-a[1].last);
+  el.innerHTML='<h3 style="font-size:16px;margin:0 0 12px">曲目掌握情况</h3>'+entries.map(([id,v])=>{
+    const s=findScore(id);const name=s?s.title:id;
+    return `<div class="saved-item">
+      <span><b>${escapeHtml(name)}</b> <span class="stars">${starStr(v.mastery)}</span> <span style="color:var(--muted);font-size:12px">掌握度 ${v.mastery}%</span></span>
+      <span style="font-size:12px;color:var(--muted)">练 ${v.count} 次 · 最近 ${v.last||'—'} · 正确率 ${v.acc||0}%</span>
+    </div>`;
+  }).join('');
+}
+
+let TR={score:null,phraseIdx:0,noteIdx:0,scope:'phrase',hit:0,wrong:0,correctFlags:[],auto:false,timer:null,mic:false,audioCtx:null,analyser:null,micStream:null,raf:null,finished:false};
+function startTraining(id){
+  const s=findScore(id); if(!s)return;
+  TR.score=s; TR.phraseIdx=0; TR.noteIdx=0; TR.scope='phrase'; TR.hit=0; TR.wrong=0; TR.correctFlags=[]; TR.scored=false; TR.auto=false; TR.finished=false;
+  clearInterval(TR.timer);
+  document.getElementById('trainTitle').textContent=s.title;
+  document.getElementById('trainSub').textContent=`${s.alias||''} · ${s.difficulty} · ${s.time}`;
+  document.getElementById('trainOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  document.getElementById('hintChk').checked=true;
+  document.getElementById('loopChk').checked=false;
+  document.getElementById('micChk').checked=false;
+  document.getElementById('speedSel').value='1';
+  renderPhrasePicker(); renderTrain();
+}
+function exitTraining(){
+  clearInterval(TR.timer); stopMic();
+  document.getElementById('trainOverlay').classList.remove('open');
+  document.body.style.overflow='';
+  renderLibrary(); renderStats();
+  TR.score=null;
+}
+function currentNotes(){
+  if(TR.scope==='all')return TR.score.phrases.flatMap(p=>p.notes);
+  return TR.score.phrases[TR.phraseIdx].notes;
+}
+function renderPhrasePicker(){
+  const s=TR.score;
+  let html=`<button class="chip ${TR.scope==='all'?'active':''}" onclick="pickScope('all')">整首连贯</button>`;
+  html+=s.phrases.map((p,i)=>`<button class="chip ${TR.scope==='phrase'&&i===TR.phraseIdx?'active':''}" onclick="pickScope('phrase',${i})">${escapeHtml(p.label)}</button>`).join('');
+  document.getElementById('phrasePicker').innerHTML=html;
+}
+function pickScope(scope,i){
+  clearInterval(TR.timer); TR.auto=false; TR.scope=scope;
+  if(scope==='phrase')TR.phraseIdx=i;
+  TR.noteIdx=0;TR.hit=0;TR.wrong=0;TR.correctFlags=[];TR.scored=false;TR.finished=false;
+  renderPhrasePicker();renderTrain();
+}
+function noteClass(note){const p=POSITION_MAP[note];return p?(p.s?'s':(p.b==='吹'?'b':'d')):'';}
+function renderTrain(){
+  if(!TR.score)return;
+  const notes=currentNotes();
+  if(TR.noteIdx>=notes.length)TR.noteIdx=notes.length-1;
+  const note=notes[TR.noteIdx][0], pos=POSITION_MAP[note];
+  const cls=noteClass(note);
+  const big=document.getElementById('bigNote');
+  big.textContent=tabOf(note);
+  big.className='big-note '+cls;
+  big.classList.add('pulse'); setTimeout(()=>big.classList.remove('pulse'),130);
+  document.getElementById('trainModeLabel').textContent=TR.auto?'自动提词器':'跟吹闯关';
+  const showHint=document.getElementById('hintChk').checked;
+  document.getElementById('noteHints').innerHTML=showHint?`
+    <span class="hint-pill">音名 <b>${note}</b></span>
+    <span class="hint-pill">简谱 <b>${jianpuOf(note)}</b></span>
+    <span class="hint-pill">第 <b>${pos?pos.h:'-'}</b> 孔</span>
+    <span class="hint-pill"><b>${pos?pos.b:'-'}${pos&&pos.s?' · 按键':''}</b></span>
+  `:'';
+  document.getElementById('seqBar').innerHTML=notes.map(([n],i)=>{
+    const c=noteClass(n);
+    return `<div class="seq-note ${c} ${i<TR.noteIdx?'done':''} ${i===TR.noteIdx?'cur':''}" onclick="jumpNote(${i})">${tabOf(n)}</div>`;
+  }).join('');
+  document.getElementById('progressFill').style.width=((TR.noteIdx+1)/notes.length*100)+'%';
+  document.getElementById('trainMainBtn').textContent=TR.auto?'暂停':'吹对了 ✓';
+  document.getElementById('autoBtn').textContent=TR.auto?'⏸ 暂停':'▶ 自动播放';
+  const doneMsg=TR.scored?`共吹 ${TR.hit+TR.wrong} 个音，正确 ${TR.hit} 个`:'跟完整段（提词器模式）';
+  document.getElementById('doneArea').innerHTML=TR.finished?`<div class="done-banner">本轮完成！${doneMsg}。练习已记录。<br><button class="btn sm" style="margin-top:10px" onclick="restartTrain()">再练一遍</button></div>`:'';
+}
+function jumpNote(i){clearInterval(TR.timer);TR.auto=false;TR.noteIdx=i;TR.finished=false;renderTrain();}
+function updateSpeed(){if(TR.auto){clearInterval(TR.timer);startAutoTimer();}}
+function toggleAuto(){
+  TR.finished=false;
+  if(TR.auto){clearInterval(TR.timer);TR.auto=false;renderTrain();}
+  else{TR.auto=true;startAutoTimer();renderTrain();}
+}
+function intervalMs(){
+  const note=currentNotes()[TR.noteIdx], beat=note?note[1]:1;
+  const tempo=parseInt((TR.score.tempo||'100').replace(/\D/g,''))||100;
+  return Math.max(180,(60000/tempo)*beat/Number(document.getElementById('speedSel').value));
+}
+function startAutoTimer(){
+  clearInterval(TR.timer);
+  TR.timer=setInterval(()=>{advance(false);},intervalMs());
+}
+function trainHit(){if(TR.auto){toggleAuto();return;}advance(true);}
+function trainReplay(){if(TR.auto){return;}const note=currentNotes()[TR.noteIdx];renderTrain();}
+function trainPrev(){clearInterval(TR.timer);TR.auto=false;if(TR.noteIdx>0)TR.noteIdx--;TR.finished=false;renderTrain();}
+
+function advance(correct){
+  const notes=currentNotes();
+  if(TR.noteIdx>=notes.length)return;
+  if(correct===true){TR.hit++;TR.scored=true;TR.correctFlags[TR.noteIdx]=true;}
+  else if(correct===false){TR.wrong++;TR.scored=true;TR.correctFlags[TR.noteIdx]=false;}
+  TR.noteIdx++;
+  if(TR.noteIdx>=notes.length){
+    if(document.getElementById('loopChk').checked&&!TR.auto){
+      TR.noteIdx=0;renderTrain();return;
+    }
+    clearInterval(TR.timer);TR.auto=false;TR.noteIdx=notes.length-1;
+    finishRound(notes.length);TR.finished=true;renderTrain();return;
+  }
+  renderTrain();
+  if(TR.auto){clearInterval(TR.timer);TR.timer=setInterval(()=>advance(false),intervalMs());}
+}
+function finishRound(total){
+  const prog=loadProgress();
+  const id=TR.score.id;
+  const prev=prog[id]||{count:0,mastery:0,acc:0};
+  const acc=TR.scored?(total?Math.round(TR.hit/total*100):0):(prev.acc||0);
+  const mastery=!TR.scored?prev.mastery:(prev.count===0?acc:Math.round(prev.mastery*0.7+acc*0.3));
+  prog[id]={count:prev.count+1,last:new Date().toISOString().slice(0,10),mastery,acc,totalTime:(prev.totalTime||0)+total};
+  saveProgress(prog);
+}
+function restartTrain(){TR.noteIdx=0;TR.hit=0;TR.wrong=0;TR.correctFlags=[];TR.scored=false;TR.finished=false;renderTrain();}
+
+function toggleMic(){
+  TR.mic=document.getElementById('micChk').checked;
+  if(TR.mic)startMic();else stopMic();
+}
+async function startMic(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    TR.micStream=stream;
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    TR.audioCtx=new Ctx();
+    const src=TR.audioCtx.createMediaStreamSource(stream);
+    TR.analyser=TR.audioCtx.createAnalyser();
+    TR.analyser.fftSize=2048;
+    src.connect(TR.analyser);
+    micLoop();
+  }catch(e){
+    document.getElementById('micChk').checked=false;TR.mic=false;
+    document.getElementById('micResult').textContent='麦克风不可用（需授权），可继续用手动模式';
+    document.getElementById('micResult').className='mic-result no';
+  }
+}
+function micLoop(){
+  if(!TR.mic||!TR.analyser)return;
+  const buf=new Float32Array(TR.analyser.fftSize);
+  TR.analyser.getFloatTimeDomainData(buf);
+  let bestOffset=-1,bestCorr=0;
+  const size=buf.length;
+  for(let i=Math.floor(size/8);i<Math.floor(size/2);i++){
+    let corr=0;
+    for(let j=0;j<size-i;j++)corr+=buf[j]*buf[j+i];
+    if(corr>bestCorr){bestCorr=corr;bestOffset=i;}
+  }
+  const res=document.getElementById('micResult');
+  if(bestOffset>0&&bestCorr>0){
+    const freq=TR.audioCtx.sampleRate/bestOffset;
+    if(freq>120&&freq<2500){
+      const midi=Math.round(69+12*Math.log2(freq/440));
+      const heard=midiNote(midi);
+      const notes=currentNotes();
+      const target=notes[TR.noteIdx]?notes[TR.noteIdx][0]:null;
+      const tm=target?noteMidi(target):null;
+      if(tm!==null){
+        const diff=Math.abs(midi-tm);
+        if(diff<=0){res.textContent=`检测到 ${heard} · ✓ 音准正确`;res.className='mic-result ok';}
+        else if(diff<=1){res.textContent=`检测到 ${heard} · 接近（差 ${diff} 半音）`;res.className='mic-result';}
+        else{res.textContent=`检测到 ${heard} · 目标是 ${target}，差 ${diff} 半音`;res.className='mic-result no';}
+      }
+    }
+  }
+  TR.raf=requestAnimationFrame(micLoop);
+}
+function stopMic(){
+  TR.mic=false;
+  if(TR.raf)cancelAnimationFrame(TR.raf);
+  if(TR.micStream){TR.micStream.getTracks().forEach(t=>t.stop());TR.micStream=null;}
+  if(TR.audioCtx){TR.audioCtx.close();TR.audioCtx=null;}
+  const res=document.getElementById('micResult');if(res)res.textContent='';
+}
+
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('trainOverlay').classList.contains('open'))return;
+  if(e.code==='Space'){e.preventDefault();trainHit();}
+  else if(e.code==='ArrowRight'){e.preventDefault();trainHit();}
+  else if(e.code==='ArrowLeft'){e.preventDefault();trainPrev();}
+  else if(e.code==='Escape'){exitTraining();}
+});
+
+initApp();
+</script>
+</body>
+</html>

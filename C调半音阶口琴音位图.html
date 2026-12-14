@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C 调 12 孔半音阶口琴音位图</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    color: #2C2C2A;
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 0 24px;
+    line-height: 1.7;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 28px 0 10px; }
+  p { font-size: 14px; margin: 6px 0; }
+  .sub { color: #5F5E5A; font-size: 13px; }
+  .tip {
+    background: #F1EFE8;
+    border-left: 3px solid #888780;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 14px;
+    margin: 16px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 9px 4px;
+    text-align: center;
+    border-radius: 5px;
+  }
+  thead th { background: #F1EFE8; font-weight: 600; }
+  th.rowlabel { text-align: left; padding-left: 12px; width: 110px; font-weight: 600; }
+  .blow-open { background: #E6F1FB; color: #185FA5; }
+  .draw-open { background: #FAEEDA; color: #854F0B; }
+  .blow-slide { background: #B5D4F4; color: #0C447C; font-weight: 500; }
+  .draw-slide { background: #FAC775; color: #633806; font-weight: 500; }
+  .zone { font-size: 12px; color: #5F5E5A; }
+  ul { font-size: 14px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: #F1EFE8;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+  }
+  button {
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 16px;
+    border: 0.5px solid #B4B2A9;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    margin-top: 18px;
+  }
+  button:hover { background: #F1EFE8; }
+  @media print {
+    body { margin: 0; padding: 0; max-width: none; font-size: 12px; }
+    button { display: none; }
+    @page { size: A4 landscape; margin: 12mm; }
+    table { font-size: 12px; }
+    th, td { padding: 6px 2px; }
+    h2 { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>C 调 12 孔半音阶口琴 · 音位图</h1>
+<p class="sub">Solo 调式（标准排列）· 每四孔为一个八度，重复三次 · 按下滑键后所有音升高半音</p>
+
+<div class="tip">
+  <strong>吹吸号记法：</strong>把吹吸动作连续编号，<strong>单数是吹、双数是吸</strong>——1/2=第1孔吹/吸，3/4=第2孔吹/吸，5/6=第3孔吹/吸……依此类推到 23/24。按下滑键升半音时，在编号后加 <code>'</code>（如 <code>10'</code>）。<br>
+  <strong>记忆口诀：</strong>松键时吹音 <code>C E G C</code>，吸音 <code>D F A B</code>。四孔一循环，低、中、高三个音区完全一样，记住一组就会全部。
+</div>
+
+<h2>完整音位表</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="rowlabel">吹 / 吸</th>
+      <th>1</th><th>2</th><th>3</th><th>4</th>
+      <th>5</th><th>6</th><th>7</th><th>8</th>
+      <th>9</th><th>10</th><th>11</th><th>12</th>
+    </tr>
+    <tr>
+      <th class="rowlabel zone">低音区 →</th>
+      <td class="zone">C4–B4</td><td></td><td></td><td></td>
+      <td class="zone">中音区 →</td><td></td><td></td><td></td>
+      <td class="zone">高音区 →</td><td></td><td></td><td></td>
+    </tr>
+    <tr>
+      <th class="rowlabel zone">吹吸号 →</th>
+      <td class="zone">1/2</td><td class="zone">3/4</td><td class="zone">5/6</td><td class="zone">7/8</td>
+      <td class="zone">9/10</td><td class="zone">11/12</td><td class="zone">13/14</td><td class="zone">15/16</td>
+      <td class="zone">17/18</td><td class="zone">19/20</td><td class="zone">21/22</td><td class="zone">23/24</td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th class="rowlabel" style="color:#185FA5;">吹 · 松键</th>
+      <td class="blow-open">C4</td><td class="blow-open">E4</td><td class="blow-open">G4</td><td class="blow-open">C5</td>
+      <td class="blow-open">C5</td><td class="blow-open">E5</td><td class="blow-open">G5</td><td class="blow-open">C6</td>
+      <td class="blow-open">C6</td><td class="blow-open">E6</td><td class="blow-open">G6</td><td class="blow-open">C7</td>
+    </tr>
+    <tr>
+      <th class="rowlabel" style="color:#854F0B;">吸 · 松键</th>
+      <td class="draw-open">D4</td><td class="draw-open">F4</td><td class="draw-open">A4</td><td class="draw-open">B4</td>
+      <td class="draw-open">D5</td><td class="draw-open">F5</td><td class="draw-open">A5</td><td class="draw-open">B5</td>
+      <td class="draw-open">D6</td><td class="draw-open">F6</td><td class="draw-open">A6</td><td class="draw-open">B6</td>
+    </tr>
+    <tr>
+      <th class="rowlabel" style="color:#0C447C;">吹 · 按键</th>
+      <td class="blow-slide">C#4</td><td class="blow-slide">F4</td><td class="blow-slide">G#4</td><td class="blow-slide">C#5</td>
+      <td class="blow-slide">C#5</td><td class="blow-slide">F5</td><td class="blow-slide">G#5</td><td class="blow-slide">C#6</td>
+      <td class="blow-slide">C#6</td><td class="blow-slide">F6</td><td class="blow-slide">G#6</td><td class="blow-slide">C#7</td>
+    </tr>
+    <tr>
+      <th class="rowlabel" style="color:#633806;">吸 · 按键</th>
+      <td class="draw-slide">D#4</td><td class="draw-slide">F#4</td><td class="draw-slide">A#4</td><td class="draw-slide">C5</td>
+      <td class="draw-slide">D#5</td><td class="draw-slide">F#5</td><td class="draw-slide">A#5</td><td class="draw-slide">C6</td>
+      <td class="draw-slide">D#6</td><td class="draw-slide">F#6</td><td class="draw-slide">A#6</td><td class="draw-slide">C7</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>怎么读这张表</h2>
+<ul>
+  <li><strong>孔位</strong>：琴身上标注的 1–12，1 为最低音，12 为最高音。</li>
+  <li><strong>吹 / 吸</strong>：向孔内吹气（Blow）或从孔内吸气（Draw）。</li>
+  <li><strong>松键 / 按键</strong>：松开右侧滑键 = 白键音；按下滑键 = 升高半音，相当于黑键音。</li>
+  <li><strong>音名</strong>：如 <code>C4</code> 表示中央 C，<code>C5</code> 为高一个八度。数字越大音越高。</li>
+  <li><strong>等音</strong>：<code>C#</code> 与 <code>Db</code> 是同一个音；第 4、8、12 孔「吸·按键」分别是 C5、C6、C7（B# 即 C）。</li>
+</ul>
+
+<h2>练习建议</h2>
+<ul>
+  <li>先在中音区（5–8 孔）练习：松键吹 <code>C D E F G A B C</code> 的音阶，每个音对应固定的孔位与吹吸方向。</li>
+  <li>熟悉后加入滑键，练习半音阶：依次吹 5 孔松键 <code>C5</code> → 按键 <code>C#5</code> → 6 孔松键 <code>D5</code>。</li>
+  <li>注意：少数品牌的 12 孔琴在第 12 孔采用特殊调音（吸音为 D7 或类似变体），按琴身实际音名为准。</li>
+</ul>
+
+<button onclick="window.print()">打印 / 保存为 PDF</button>
+
+</body>
+</html>
